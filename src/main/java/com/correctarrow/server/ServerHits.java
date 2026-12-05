@@ -4,7 +4,6 @@ import com.correctarrow.common.BodyFrame;
 import com.correctarrow.common.StuckHit;
 import com.correctarrow.network.Net;
 import com.correctarrow.network.StuckArrowPayload;
-import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -49,7 +48,7 @@ public final class ServerHits {
         trim(hits, target.getArrowCount());
 
         StuckArrowPayload payload = new StuckArrowPayload(target.getId(), false, List.of(stuck));
-        for (ServerPlayer player : PlayerLookup.tracking(target)) {
+        for (ServerPlayer player : Net.trackers(target)) {
             send(player, payload);
         }
         if (target instanceof ServerPlayer self) {

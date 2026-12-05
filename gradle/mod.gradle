@@ -1,4 +1,12 @@
 def TARGETS = [
+    '1.18.2' : [label: '1.18.2',        range: '>=1.18.2 <1.19',    java: 17, loader: '0.18.6',
+                tests: ['1.18.2': '0.77.0+1.18.2']],
+    '1.19.2' : [label: '1.19.2',        range: '>=1.19.2 <1.19.3',  java: 17, loader: '0.18.6',
+                tests: ['1.19.2': '0.77.0+1.19.2']],
+    '1.19.3' : [label: '1.19.3',        range: '>=1.19.3 <1.19.4',  java: 17, loader: '0.18.6',
+                tests: ['1.19.3': '0.76.1+1.19.3']],
+    '1.19.4' : [label: '1.19.4',        range: '>=1.19.4 <1.20',    java: 17, loader: '0.18.6',
+                tests: ['1.19.4': '0.87.2+1.19.4']],
     '1.20'   : [label: '1.20-1.20.1',   range: '>=1.20 <1.20.2',    java: 17, loader: '0.18.6',
                 tests: ['1.20': '0.83.0+1.20', '1.20.1': '0.92.12+1.20.1']],
     '1.20.2' : [label: '1.20.2',        range: '>=1.20.2 <1.20.3',  java: 17, loader: '0.18.6',
@@ -29,10 +37,54 @@ def TARGETS = [
                 tests: ['26.3': '0.166.2+26.3']],
 ]
 
-def target = TARGETS[project.name - 'mc-']
+def NEOFORGE_TARGETS = [
+    '1.20.6' : [label: '1.20.6',        range: '[1.20.6,1.21)',     java: 21,
+                tests: ['1.20.6': '20.6.144']],
+    '1.21'   : [label: '1.21-1.21.1',   range: '[1.21,1.21.2)',     java: 21,
+                tests: ['1.21': '21.0.167', '1.21.1': '21.1.267']],
+    '1.21.2' : [label: '1.21.2-1.21.3', range: '[1.21.2,1.21.4)',   java: 21,
+                tests: ['1.21.2': '21.2.1-beta', '1.21.3': '21.3.100']],
+    '1.21.4' : [label: '1.21.4',        range: '[1.21.4,1.21.5)',   java: 21,
+                tests: ['1.21.4': '21.4.161']],
+    '1.21.5' : [label: '1.21.5',        range: '[1.21.5,1.21.6)',   java: 21,
+                tests: ['1.21.5': '21.5.101']],
+    '1.21.6' : [label: '1.21.6-1.21.8', range: '[1.21.6,1.21.9)',   java: 21,
+                tests: ['1.21.6': '21.6.20-beta', '1.21.7': '21.7.25-beta', '1.21.8': '21.8.57']],
+    '1.21.9' : [label: '1.21.9-1.21.10', range: '[1.21.9,1.21.11)', java: 21,
+                tests: ['1.21.9': '21.9.16-beta', '1.21.10': '21.10.64']],
+    '1.21.11': [label: '1.21.11',       range: '[1.21.11,1.21.12)', java: 21,
+                tests: ['1.21.11': '21.11.48']],
+    '26.1'   : [label: '26.1-26.1.2',   range: '[26.1,26.2)',       java: 25,
+                tests: ['26.1': '26.1.0.19-beta', '26.1.1': '26.1.1.15-beta', '26.1.2': '26.1.2.128']],
+    '26.2'   : [label: '26.2',          range: '[26.2,26.3)',       java: 25,
+                tests: ['26.2': '26.2.0.95']],
+    '26.3'   : [label: '26.3',          range: '[26.3,26.4)',       java: 25,
+                tests: ['26.3': '26.3.0.115']],
+]
+
+def FORGE_TARGETS = [
+    '1.18.2' : [label: '1.18.2',        range: '[1.18.2,1.19)',     java: 17, pack: 8,
+                tests: ['1.18.2': '1.18.2-40.3.12']],
+    '1.19.2' : [label: '1.19.2',        range: '[1.19.2,1.19.3)',   java: 17, pack: 9,
+                tests: ['1.19.2': '1.19.2-43.5.2']],
+    '1.20.1' : [label: '1.20.1',        range: '[1.20.1,1.20.2)',   java: 17, pack: 15,
+                tests: ['1.20.1': '1.20.1-47.4.29']],
+]
+
+boolean neoforge = project.name.startsWith('nf-')
+boolean forge = project.name.startsWith('fg-')
+boolean fabric = !neoforge && !forge
+def target = neoforge ? NEOFORGE_TARGETS[project.name - 'nf-'] : forge ? FORGE_TARGETS[project.name - 'fg-'] : TARGETS[project.name - 'mc-']
 def requested = project.findProperty('mc') as String
 def mc = requested != null && target.tests.containsKey(requested) ? requested : target.tests.keySet().first()
-def fabricApiVersion = target.tests[mc]
+def fabricApiVersion = fabric ? target.tests[mc] : null
+def neoforgeVersion = neoforge ? target.tests[mc] : null
+def forgeVersion = forge ? target.tests[mc] : null
+def neoforgeMin = null
+if (neoforge) {
+    def first = target.tests.values().first().split('-')[0].split('\\.')
+    neoforgeMin = first.take(first[0] == '26' ? 3 : 2).join('.')
+}
 
 def mcKey = { String v ->
     def parts = v.split('\\.').collect { it as long }
@@ -40,11 +92,29 @@ def mcKey = { String v ->
     parts[0] * 1_000_000L + parts[1] * 1_000L + parts[2]
 }
 long MC = mcKey(mc)
-boolean obf = MC < mcKey('26.1')
-boolean fabricGametest = MC >= mcKey('1.21.4')
-def FLAGS = [OBF: obf, FABRIC_GAMETEST: fabricGametest]
+boolean obf = fabric && MC < mcKey('26.1')
+boolean fabricGametest = fabric && MC >= mcKey('1.21.4')
+def FLAGS = [OBF: obf, FABRIC_GAMETEST: fabricGametest, FABRIC: fabric, NEOFORGE: neoforge, FORGE: forge]
+def ownMetadata = fabric ? 'fabric.mod.json' : neoforge ? 'META-INF/neoforge.mods.toml' : 'META-INF/mods.toml'
+def foreignMetadata = ['fabric.mod.json', 'META-INF/neoforge.mods.toml', 'META-INF/mods.toml'] - ownMetadata
+if (!forge) {
+    foreignMetadata += 'pack.mcmeta'
+}
 
 def SWAPS = []
+if (MC < mcKey('1.19.3')) {
+    SWAPS += [
+        [/org\.joml\./, 'com.correctarrow.math.'],
+        [/net\.minecraft\.core\.registries\.(BuiltInRegistries|Registries)\b/, 'net.minecraft.core.Registry'],
+        [/\bBuiltInRegistries\./, 'Registry.'],
+        [/\bRegistries\.([A-Z_]+)\b/, 'Registry.$1_REGISTRY'],
+    ]
+}
+if (MC < mcKey('1.20')) {
+    SWAPS += [
+        [/\.level\(\)/, '.getLevel()'],
+    ]
+}
 if (MC < mcKey('1.21')) {
     SWAPS += [
         [/Identifier\.(fromNamespaceAndPath|withDefaultNamespace|parse)\(/, 'new Identifier('],
@@ -136,14 +206,18 @@ def preDir = layout.buildDirectory.dir('pre').get().asFile
 def preprocessTask = tasks.register('preprocessSources') {
     inputs.dir(srcRoot)
     inputs.property('mc', mc)
+    inputs.property('loader', neoforge ? 'neoforge' : forge ? 'forge' : 'fabric')
     outputs.dir(preDir)
     doLast {
         project.delete(preDir)
         srcRoot.eachFileRecurse(groovy.io.FileType.FILES) { f ->
             def rel = srcRoot.toPath().relativize(f.toPath()).toString().replace('\\', '/')
+            if (foreignMetadata.any { rel.endsWith('/resources/' + it) }) {
+                return
+            }
             def out = new File(preDir, rel)
             out.parentFile.mkdirs()
-            if (f.name.endsWith('.java') || f.name.endsWith('.json')) {
+            if (f.name.endsWith('.java') || f.name.endsWith('.json') || f.name.endsWith('.toml')) {
                 out.setText(preprocess(f.getText('UTF-8'), "src/$rel"), 'UTF-8')
             } else {
                 out.bytes = f.bytes
@@ -152,25 +226,9 @@ def preprocessTask = tasks.register('preprocessSources') {
     }
 }
 
-base { archivesName = rootProject.name }
+base { archivesName = neoforge ? rootProject.name + '-neoforge' : forge ? rootProject.name + '-forge' : rootProject.name }
 version = "${project.mod_version}+mc${target.label}"
 group = project.maven_group
-
-repositories {
-    maven { url = "https://maven.fabricmc.net/" }
-}
-
-dependencies {
-    minecraft "com.mojang:minecraft:$mc"
-    if (obf) {
-        mappings loom.officialMojangMappings()
-        modImplementation "net.fabricmc:fabric-loader:${target.loader}"
-        modImplementation "net.fabricmc.fabric-api:fabric-api:$fabricApiVersion"
-    } else {
-        implementation "net.fabricmc:fabric-loader:${target.loader}"
-        implementation "net.fabricmc.fabric-api:fabric-api:$fabricApiVersion"
-    }
-}
 
 sourceSets {
     main {
@@ -179,58 +237,185 @@ sourceSets {
     }
 }
 
-if (fabricGametest) {
-    fabricApi {
-        configureTests {
-            createSourceSet = true
-            modId = "correctarrow_test"
-            enableGameTests = false
-            eula = true
+if (fabric) {
+    repositories {
+        maven { url = "https://maven.fabricmc.net/" }
+    }
+    configurations.configureEach {
+        resolutionStrategy.eachDependency { details ->
+            def lib = details.requested
+            if (lib.group == 'org.lwjgl' && lib.version != null && lib.version.contains('-mojang')) {
+                details.useVersion(lib.version.substring(0, lib.version.indexOf('-mojang')))
+            }
+        }
+    }
+
+    dependencies {
+        minecraft "com.mojang:minecraft:$mc"
+        if (obf) {
+            mappings loom.officialMojangMappings()
+            modImplementation "net.fabricmc:fabric-loader:${target.loader}"
+            modImplementation "net.fabricmc.fabric-api:fabric-api:$fabricApiVersion"
+        } else {
+            implementation "net.fabricmc:fabric-loader:${target.loader}"
+            implementation "net.fabricmc.fabric-api:fabric-api:$fabricApiVersion"
+        }
+    }
+
+    if (fabricGametest) {
+        fabricApi {
+            configureTests {
+                createSourceSet = true
+                modId = "correctarrow_test"
+                enableGameTests = false
+                eula = true
+            }
+        }
+    } else {
+        sourceSets {
+            gametest {
+                compileClasspath += main.compileClasspath + main.output
+                runtimeClasspath += main.runtimeClasspath + main.output
+            }
+        }
+        loom {
+            mods {
+                correctarrow { sourceSet sourceSets.main }
+                correctarrow_test { sourceSet sourceSets.gametest }
+            }
+            runs {
+                clientGameTest {
+                    client()
+                    name = "Client Game Test"
+                    source sourceSets.gametest
+                    runDir "build/run/clientGameTest"
+                    vmArg "-Dcorrectarrow.harness=own"
+                }
+            }
+        }
+    }
+
+    loom {
+        runs.configureEach {
+            if (name == "clientGameTest" && project.hasProperty("testOnly")) {
+                vmArg "-Dcorrectarrow.test.only=${project.property('testOnly')}"
+            }
+        }
+    }
+} else if (neoforge) {
+    sourceSets {
+        gametest {
+            compileClasspath += main.output
+            runtimeClasspath += main.output
+        }
+    }
+    neoForge {
+        version = neoforgeVersion
+        addModdingDependenciesTo(sourceSets.gametest)
+        runs {
+            clientGameTest {
+                client()
+                sourceSet = sourceSets.gametest
+                gameDirectory = project.file("build/run/clientGameTest")
+                systemProperty "correctarrow.harness", "own"
+                if (project.hasProperty("testOnly")) {
+                    systemProperty "correctarrow.test.only", project.property("testOnly").toString()
+                }
+            }
+        }
+        mods {
+            correctarrow { sourceSet(sourceSets.main) }
+            correctarrow_test { sourceSet(sourceSets.gametest) }
         }
     }
 } else {
     sourceSets {
         gametest {
-            compileClasspath += main.compileClasspath + main.output
-            runtimeClasspath += main.runtimeClasspath + main.output
+            compileClasspath += main.output
+            runtimeClasspath += main.output
         }
     }
-    loom {
-        mods {
-            correctarrow { sourceSet sourceSets.main }
-            correctarrow_test { sourceSet sourceSets.gametest }
-        }
+    legacyForge {
+        version = forgeVersion
+        addModdingDependenciesTo(sourceSets.gametest)
         runs {
             clientGameTest {
                 client()
-                name = "Client Game Test"
-                source sourceSets.gametest
-                runDir "build/run/clientGameTest"
-                vmArg "-Dcorrectarrow.harness=own"
+                sourceSet = sourceSets.gametest
+                gameDirectory = project.file("build/run/clientGameTest")
+                systemProperty "correctarrow.harness", "own"
+                if (project.hasProperty("testOnly")) {
+                    systemProperty "correctarrow.test.only", project.property("testOnly").toString()
+                }
+            }
+            serverSmoke {
+                server()
+                sourceSet = sourceSets.gametest
+                gameDirectory = project.file("build/run/serverSmoke")
+                programArgument "--nogui"
+                systemProperty "correctarrow.server.smoke", "true"
             }
         }
+        mods {
+            correctarrow { sourceSet(sourceSets.main) }
+            correctarrow_test { sourceSet(sourceSets.gametest) }
+        }
+    }
+    tasks.matching { it.name == 'runServerSmoke' }.configureEach {
+        doFirst {
+            def dir = project.file("build/run/serverSmoke")
+            dir.mkdirs()
+            new File(dir, "eula.txt").text = "eula=true\n"
+        }
+    }
+    mixin {
+        add sourceSets.main, "correctarrow.refmap.json"
+        config "correctarrow.mixins.json"
+    }
+    dependencies {
+        annotationProcessor "org.spongepowered:mixin:0.8.5:processor"
+        compileOnly(annotationProcessor("io.github.llamalad7:mixinextras-common:0.4.1"))
+        implementation(jarJar("io.github.llamalad7:mixinextras-forge:0.4.1"))
+        gametestImplementation "io.github.llamalad7:mixinextras-forge:0.4.1"
+    }
+    jar {
+        manifest.attributes(["MixinConfigs": "correctarrow.mixins.json"])
+    }
+    configurations {
+        gametestRuntimeElements {
+            canBeConsumed = true
+            canBeResolved = false
+        }
+        gametestApiElements {
+            canBeConsumed = true
+            canBeResolved = false
+        }
+    }
+    def gametestJar = tasks.register('gametestJar', Jar) {
+        from sourceSets.gametest.output
+        archiveClassifier = 'gametest'
+    }
+    obfuscation {
+        reobfuscate(gametestJar, sourceSets.gametest)
     }
 }
 sourceSets.gametest.java.srcDirs = [new File(preDir, 'gametest/java')]
 sourceSets.gametest.resources.srcDirs = [new File(preDir, 'gametest/resources')]
 
-loom {
-    runs.configureEach {
-        if (name == "clientGameTest" && project.hasProperty("testOnly")) {
-            vmArg "-Dcorrectarrow.test.only=${project.property('testOnly')}"
-        }
-    }
-}
-
 tasks.matching { it.name in ['compileJava', 'processResources', 'sourcesJar', 'compileGametestJava', 'processGametestResources'] }
         .configureEach { dependsOn preprocessTask }
 
-processResources {
-    def props = [version: project.version, minecraft_range: target.range, loader_version: obf ? '0.16.0' : target.loader,
-                 java_version: target.java]
-    inputs.properties props
+def metadataProps = neoforge
+        ? [version: project.version, minecraft_range: target.range, neoforge_min: neoforgeMin]
+        : forge
+        ? [version: project.version, minecraft_range: target.range, forge_min: forgeVersion.split('-')[1].split('\\.')[0],
+           pack_format: target.pack]
+        : [version: project.version, minecraft_range: target.range, loader_version: obf ? '0.16.0' : target.loader,
+           java_version: target.java]
+tasks.matching { it.name in ['processResources', 'processGametestResources'] }.configureEach {
+    inputs.properties metadataProps
     filteringCharset "UTF-8"
-    filesMatching("fabric.mod.json") { expand props }
+    filesMatching(["fabric.mod.json", "META-INF/neoforge.mods.toml", "META-INF/mods.toml", "pack.mcmeta"]) { expand metadataProps }
 }
 
 tasks.withType(JavaCompile).configureEach {
@@ -249,37 +434,39 @@ jar {
     from(rootProject.file("NOTICE")) { rename { "${it}_correctarrow" } }
 }
 
-def testModJar = tasks.register('gametestJar', Jar) {
-    from sourceSets.gametest.output
-    archiveClassifier = 'gametest-dev'
-    destinationDirectory = layout.buildDirectory.dir('devlibs')
-}
-def loomClass = { String name -> Class.forName(name, true, project.extensions.getByName('loom').getClass().classLoader) }
-def testModProd = testModJar
-def modProd = tasks.named('jar')
-if (obf) {
-    testModProd = tasks.register('remapGametestJar', loomClass('net.fabricmc.loom.task.RemapJarTask')) {
-        inputFile = testModJar.flatMap { it.archiveFile }
-        archiveClassifier = 'gametest'
+if (fabric) {
+    def testModJar = tasks.register('gametestJar', Jar) {
+        from sourceSets.gametest.output
+        archiveClassifier = 'gametest-dev'
         destinationDirectory = layout.buildDirectory.dir('devlibs')
-        addNestedDependencies = false
     }
-    modProd = tasks.named('remapJar')
-}
-def prodFabricApi = configurations.detachedConfiguration(dependencies.create("net.fabricmc.fabric-api:fabric-api:$fabricApiVersion"))
-prodFabricApi.transitive = true
-prodFabricApi.exclude(group: 'net.fabricmc', module: 'fabric-loader')
-tasks.register('prodClientGameTest', loomClass('net.fabricmc.loom.task.prod.ClientProductionRunTask')) {
-    dependsOn modProd, testModProd
-    mods.from(modProd.flatMap { it.archiveFile })
-    mods.from(testModProd.flatMap { it.archiveFile })
-    mods.from(prodFabricApi)
-    useXVFB = false
-    runDir = layout.buildDirectory.dir('run/prodClientGameTest')
-    jvmArgs.add("-Dcorrectarrow.test.only=" + (project.findProperty('testOnly') ?: 'humanoid,modded,nomodel,sync,self,bow'))
-    if (fabricGametest) {
-        jvmArgs.add("-Dfabric.client.gametest")
-    } else {
-        jvmArgs.add("-Dcorrectarrow.harness=own")
+    def loomClass = { String name -> Class.forName(name, true, project.extensions.getByName('loom').getClass().classLoader) }
+    def testModProd = testModJar
+    def modProd = tasks.named('jar')
+    if (obf) {
+        testModProd = tasks.register('remapGametestJar', loomClass('net.fabricmc.loom.task.RemapJarTask')) {
+            inputFile = testModJar.flatMap { it.archiveFile }
+            archiveClassifier = 'gametest'
+            destinationDirectory = layout.buildDirectory.dir('devlibs')
+            addNestedDependencies = false
+        }
+        modProd = tasks.named('remapJar')
+    }
+    def prodFabricApi = configurations.detachedConfiguration(dependencies.create("net.fabricmc.fabric-api:fabric-api:$fabricApiVersion"))
+    prodFabricApi.transitive = true
+    prodFabricApi.exclude(group: 'net.fabricmc', module: 'fabric-loader')
+    tasks.register('prodClientGameTest', loomClass('net.fabricmc.loom.task.prod.ClientProductionRunTask')) {
+        dependsOn modProd, testModProd
+        mods.from(modProd.flatMap { it.archiveFile })
+        mods.from(testModProd.flatMap { it.archiveFile })
+        mods.from(prodFabricApi)
+        useXVFB = false
+        runDir = layout.buildDirectory.dir('run/prodClientGameTest')
+        jvmArgs.add("-Dcorrectarrow.test.only=" + (project.findProperty('testOnly') ?: 'humanoid,modded,nomodel,sync,self,bow'))
+        if (fabricGametest) {
+            jvmArgs.add("-Dfabric.client.gametest")
+        } else {
+            jvmArgs.add("-Dcorrectarrow.harness=own")
+        }
     }
 }

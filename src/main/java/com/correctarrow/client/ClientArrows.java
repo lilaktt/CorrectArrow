@@ -32,7 +32,7 @@ public final class ClientArrows {
         }
     }
 
-    static void accept(StuckArrowPayload payload, Minecraft mc) {
+    public static void accept(StuckArrowPayload payload, Minecraft mc) {
         if (mc.level == null) {
             return;
         }
@@ -83,11 +83,11 @@ public final class ClientArrows {
         return entry == null ? List.of() : entry.arrows();
     }
 
-    static void forget(int entityId) {
+    public static void forget(int entityId) {
         ENTITIES.remove(entityId);
     }
 
-    static void clear() {
+    public static void clear() {
         ENTITIES.clear();
     }
 }

@@ -42,9 +42,11 @@ public final class ModelRaycast {
         if (part.xRot != 0.0F || part.yRot != 0.0F || part.zRot != 0.0F) {
             matrix.rotate(new Quaternionf().rotationZYX(part.zRot, part.yRot, part.xRot));
         }
+        //#if MC >= 1.19
         if (part.xScale != 1.0F || part.yScale != 1.0F || part.zScale != 1.0F) {
             matrix.scale(part.xScale, part.yScale, part.zScale);
         }
+        //#endif
     }
 
     private static final class Search {
@@ -75,7 +77,12 @@ public final class ModelRaycast {
             Matrix4f matrix = new Matrix4f(parent);
             applyPose(part, matrix);
             chain.add(part);
-            if (!part.skipDraw && !cubes.isEmpty()) {
+            //#if MC >= 1.19
+            boolean drawn = !part.skipDraw;
+            //#else
+            boolean drawn = true;
+            //#endif
+            if (drawn && !cubes.isEmpty()) {
                 matrix.invert(inverse);
                 inverse.transformPosition(origin, localOrigin);
                 inverse.transformDirection(dir, localDir);

@@ -78,7 +78,11 @@ public final class Scenarios {
     }
 
     void mute() {
+        //#if MC >= 1.19.3
         h.onClient(mc -> mc.options.getSoundSourceOptionInstance(SoundSource.MASTER).set(0.0));
+        //#else
+        h.onClient(mc -> mc.options.setSoundCategoryVolume(SoundSource.MASTER, 0.0F));
+        //#endif
     }
 
     void runInWorld() {
@@ -191,10 +195,15 @@ public final class Scenarios {
     private void place(Vec3 at, float yaw, float pitch) {
         onServer(s -> {
             ServerPlayer p = player(s);
+            //#if MC >= 1.19.3
             p.teleportTo(at.x, at.y, at.z);
+            //#endif
             p.setYRot(yaw);
             p.setXRot(pitch);
             p.setYHeadRot(yaw);
+            //#if MC < 1.19.3
+            p.teleportTo(at.x, at.y, at.z);
+            //#endif
             return null;
         });
         h.onClient(mc -> {
@@ -306,7 +315,7 @@ public final class Scenarios {
 
     private void modded() {
         Vec3 at = base;
-        int spinner = spawn(TestEntities.SPINNER, at);
+        int spinner = spawn(TestEntities.spinner(), at);
         place(at.add(0, 0, 3.2), 180.0F, 25.0F);
 
         shoot(at.add(0.3, 3.5, 0), at.add(0.3, 0, 0));
@@ -344,7 +353,7 @@ public final class Scenarios {
 
     private void noModel() {
         Vec3 at = base.add(2.5, 0, 0);
-        int blob = spawn(TestEntities.BLOB, at);
+        int blob = spawn(TestEntities.blob(), at);
         place(at.add(0, 0, 3.0), 180.0F, 15.0F);
         shoot(at.add(0, 0.4, 2.5), at.add(0, 0.4, 0));
         check(waitDrawn(blob, 1), "blob: arrow is drawn although the renderer has no model");

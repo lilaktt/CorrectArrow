@@ -1,3 +1,4 @@
+//#if FABRIC
 package com.correctarrow.client;
 
 import com.correctarrow.network.StuckArrowPayload;
@@ -27,3 +28,4 @@ public class CorrectArrowClient implements ClientModInitializer {
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> ClientArrows.clear());
     }
 }
+//#endif

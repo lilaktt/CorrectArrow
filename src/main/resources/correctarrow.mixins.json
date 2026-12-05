@@ -1,6 +1,10 @@
 {
   "required": true,
   "package": "com.correctarrow.mixin",
+//#if FORGE
+  "refmap": "correctarrow.refmap.json",
+  "minVersion": "0.8",
+//#endif
 //#if MC >= 26.1
   "compatibilityLevel": "JAVA_25",
 //#elseif MC >= 1.20.5

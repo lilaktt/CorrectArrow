@@ -2,7 +2,9 @@ package com.correctarrow.client;
 
 import com.correctarrow.common.BodyFrame;
 import com.mojang.blaze3d.vertex.PoseStack;
+//#if MC >= 1.19.3
 import com.mojang.math.Axis;
+//#endif
 import net.minecraft.client.model.geom.ModelPart;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
@@ -31,17 +33,29 @@ public final class ArrowPlacement {
             return new Feet(new Matrix4f(poseStack.last().pose()), new Matrix3f(poseStack.last().normal()));
         }
 
-        public void pushArrowPose(PoseStack poseStack, Vector3f at, Vector3f dir) {
-            poseStack.pushPose();
+        public void load(PoseStack poseStack) {
+            //#if MC >= 1.19.3
             poseStack.last().pose().set(pose);
             poseStack.last().normal().set(normal);
+            //#else
+            pose.storeInto(poseStack.last().pose());
+            normal.storeInto(poseStack.last().normal());
+            //#endif
+        }
+
+        public void pushArrowPose(PoseStack poseStack, Vector3f at, Vector3f dir) {
+            poseStack.pushPose();
+            load(poseStack);
             poseStack.translate(at.x, at.y, at.z);
             //#if MC >= 26.3
             poseStack.rotateDegrees(Axis.YP, yRot(dir) - 90.0F);
             poseStack.rotateDegrees(Axis.ZP, xRot(dir));
-            //#else
+            //#elseif MC >= 1.19.3
             poseStack.mulPose(Axis.YP.rotationDegrees(yRot(dir) - 90.0F));
             poseStack.mulPose(Axis.ZP.rotationDegrees(xRot(dir)));
+            //#else
+            poseStack.mulPose(com.mojang.math.Vector3f.YP.rotationDegrees(yRot(dir) - 90.0F));
+            poseStack.mulPose(com.mojang.math.Vector3f.ZP.rotationDegrees(xRot(dir)));
             //#endif
         }
     }

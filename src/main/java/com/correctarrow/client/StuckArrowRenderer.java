@@ -314,8 +314,7 @@ public final class StuckArrowRenderer {
         dummy.yRotO = yRot;
         dummy.xRotO = xRot;
         poseStack.pushPose();
-        poseStack.last().pose().set(feet.pose());
-        poseStack.last().normal().set(feet.normal());
+        feet.load(poseStack);
         poseStack.translate(at.x, at.y, at.z);
 
         Minecraft.getInstance().getEntityRenderDispatcher().render(dummy, 0.0, 0.0, 0.0, 0.0F, pt, poseStack, buffers, light);

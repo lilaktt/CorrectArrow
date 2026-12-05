@@ -1,0 +1,15 @@
+modLoader = "javafml"
+loaderVersion = "[1,)"
+license = "Apache-2.0"
+
+[[mods]]
+modId = "correctarrow_test"
+version = "1.0.0"
+displayName = "CorrectArrow tests"
+
+[[dependencies.correctarrow_test]]
+modId = "correctarrow"
+mandatory = true
+versionRange = "*"
+ordering = "AFTER"
+side = "BOTH"

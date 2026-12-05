@@ -1,6 +1,7 @@
 pluginManagement {
     repositories {
         maven { url = "https://maven.fabricmc.net/" }
+        maven { url = "https://maven.neoforged.net/releases" }
         mavenCentral()
         gradlePluginPortal()
     }
@@ -8,7 +9,17 @@ pluginManagement {
 
 rootProject.name = "correctarrow"
 
-["1.20", "1.20.2", "1.20.3", "1.20.5", "1.21", "1.21.2", "1.21.4", "1.21.5", "1.21.6", "1.21.9", "1.21.11", "26.1", "26.2", "26.3"].each { target ->
+["1.18.2", "1.19.2", "1.19.3", "1.19.4", "1.20", "1.20.2", "1.20.3", "1.20.5", "1.21", "1.21.2", "1.21.4", "1.21.5", "1.21.6", "1.21.9", "1.21.11", "26.1", "26.2", "26.3"].each { target ->
     include "mc-$target"
     project(":mc-$target").projectDir = file("versions/$target")
+}
+
+["1.20.6", "1.21", "1.21.2", "1.21.4", "1.21.5", "1.21.6", "1.21.9", "1.21.11", "26.1", "26.2", "26.3"].each { target ->
+    include "nf-$target"
+    project(":nf-$target").projectDir = file("versions/neoforge/$target")
+}
+
+["1.18.2", "1.19.2", "1.20.1"].each { target ->
+    include "fg-$target"
+    project(":fg-$target").projectDir = file("versions/forge/$target")
 }
