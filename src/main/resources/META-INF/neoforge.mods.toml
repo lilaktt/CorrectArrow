@@ -8,11 +8,7 @@ modId = "correctarrow"
 version = "${version}"
 displayName = "CorrectArrow"
 authors = "lilaktt"
-//#if MC >= 26.2
-iconFile = "assets/correctarrow/icon.png"
-//#else
 logoFile = "assets/correctarrow/icon.png"
-//#endif
 displayURL = "https://github.com/lilaktt/CorrectArrow"
 description = '''
 Arrows stay exactly where they hit: on the real body part, following its animation. Works on players, every mob and modded creatures too.

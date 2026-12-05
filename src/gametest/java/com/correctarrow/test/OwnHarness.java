@@ -100,6 +100,12 @@ final class OwnHarness implements Harness {
             setScreen(mc, new TitleScreen());
         }
         //#endif
+        //#if NEOFORGE && MC >= 26.2
+        if (!started && noOverlay(mc) && screen(mc) != null && !(screen(mc) instanceof TitleScreen)
+                && screen(mc).getClass().getName().startsWith("net.neoforged.")) {
+            setScreen(mc, new TitleScreen());
+        }
+        //#endif
         if (createWorld && noOverlay(mc)) {
             createWorld = false;
             createWorld(mc);
